@@ -129,12 +129,7 @@ public class BookingController {
         booking.actualPrice = booking.price;
         booking.paid = false;
 
-        boolean isFriday =
-                slot.startTime.getDayOfWeek() == DayOfWeek.FRIDAY;
-
-        booking.online = isFriday
-                ? true
-                : Boolean.TRUE.equals(req.online);
+      booking.online = Boolean.TRUE.equals(req.online);
 
         booking.startTime = slot.startTime;
 

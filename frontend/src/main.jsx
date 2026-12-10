@@ -207,6 +207,17 @@ function App() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [adminMode, setAdminMode] = useState(false);
   const [adminPassword, setAdminPassword] = useState('');
+  const [notices, setNotices] = useState([]);
+const [noticeMode, setNoticeMode] = useState(false);
+const [generalNotice, setGeneralNotice] = useState(null);
+const [showGeneralNotice, setShowGeneralNotice] = useState(false);
+
+const [generalNoticeEditor, setGeneralNoticeEditor] = useState(null);
+
+const [generalNoticeForm, setGeneralNoticeForm] = useState({
+  title: '',
+  message: ''
+});
   const [adminBookings, setAdminBookings] = useState([]);
   const [adminSearch, setAdminSearch] = useState('');
   const [adminStatusFilter, setAdminStatusFilter] = useState('SVI');
@@ -221,6 +232,232 @@ const riddleIndex =
   Math.floor(riddleTick / (2 * 60 * 60 * 1000)) % riddles.length;
 
 const currentRiddle = riddles[riddleIndex];
+
+async function loadNotices() {
+  try {
+    const res = await fetch(`${API}/api/notices`);
+
+    if (!res.ok) {
+      throw new Error('Greška pri učitavanju obaveštenja.');
+    }
+
+    const data = await res.json();
+    setNotices(data);
+
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+useEffect(() => {
+  loadNotices();
+}, []);
+
+async function loadGeneralNotice() {
+  try {
+    const res = await fetch(`${API}/api/general-notice`);
+
+    if (res.status === 204) {
+      setGeneralNotice(null);
+      setShowGeneralNotice(false);
+      return;
+    }
+
+    if (!res.ok) {
+      throw new Error('Greška pri učitavanju obaveštenja.');
+    }
+
+    const data = await res.json();
+
+    setGeneralNotice(data);
+    setShowGeneralNotice(true);
+
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+useEffect(() => {
+  loadGeneralNotice();
+}, []);
+
+function openGeneralNoticeEditor(mode) {
+
+  if (!adminMode) return;
+
+  if (mode === 'edit' && !generalNotice) return;
+  if (mode === 'add' && generalNotice) return;
+
+  setGeneralNoticeForm({
+    title: mode === 'edit'
+      ? generalNotice.title
+      : '',
+
+    message: mode === 'edit'
+      ? generalNotice.message
+      : ''
+  });
+
+  setGeneralNoticeEditor(mode);
+}
+
+async function saveGeneralNotice() {
+
+  if (!adminMode || !generalNoticeEditor) return;
+
+  const title = generalNoticeForm.title.trim();
+  const message = generalNoticeForm.message.trim();
+
+  if (!title || !message) {
+    alert('Unesite naslov i tekst obaveštenja.');
+    return;
+  }
+
+  if (title.length > 150 || message.length > 3000) {
+    alert('Naslov ili tekst obaveštenja je predugačak.');
+    return;
+  }
+
+  try {
+
+    const res = await fetch(
+      `${API}/api/admin/general-notice`,
+      {
+        method: generalNoticeEditor === 'edit'
+          ? 'PUT'
+          : 'POST',
+
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Password': adminPassword
+        },
+
+        body: JSON.stringify({
+          title,
+          message
+        })
+      }
+    );
+
+    if (!res.ok) {
+      throw new Error('Obaveštenje nije sačuvano.');
+    }
+
+    const data = await res.json();
+
+    setGeneralNotice(data);
+    setGeneralNoticeEditor(null);
+    setShowGeneralNotice(true);
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function deleteGeneralNotice() {
+
+  if (!adminMode || !generalNotice) return;
+
+  const confirmed = window.confirm(
+    'Da li ste sigurni da želite da obrišete opšte obaveštenje?'
+  );
+
+  if (!confirmed) return;
+
+  try {
+
+    const res = await fetch(
+      `${API}/api/admin/general-notice`,
+      {
+        method: 'DELETE',
+
+        headers: {
+          'X-Admin-Password': adminPassword
+        }
+      }
+    );
+
+    if (!res.ok) {
+      throw new Error('Obaveštenje nije obrisano.');
+    }
+
+    setGeneralNotice(null);
+    setShowGeneralNotice(false);
+    setGeneralNoticeEditor(null);
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function editNotice(date, slotId = null) {
+
+  if (!adminMode) return;
+
+  const existing = notices.find(notice =>
+    slotId !== null
+      ? notice.slotId === slotId
+      : notice.date === date && notice.slotId == null
+  );
+
+  const message = window.prompt(
+    'Unesite obaveštenje. Za brisanje ostavite prazno polje.',
+    existing?.message || ''
+  );
+
+  if (message === null) return;
+
+  if (message.trim().length > 500) {
+    alert('Obaveštenje može imati najviše 500 karaktera.');
+    return;
+  }
+
+  try {
+
+    let res;
+
+    if (!message.trim()) {
+
+      if (!existing) return;
+
+      res = await fetch(
+        `${API}/api/admin/notices/${existing.id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'X-Admin-Password': adminPassword
+          }
+        }
+      );
+
+    } else {
+
+      res = await fetch(`${API}/api/admin/notices`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Password': adminPassword
+        },
+        body: JSON.stringify({
+          date,
+          slotId,
+          message: message.trim()
+        })
+      });
+
+    }
+
+    if (!res.ok) {
+      throw new Error('Obaveštenje nije sačuvano.');
+    }
+
+    await loadNotices();
+    setNoticeMode(false);
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
 
   useEffect(() => {
     fetch(`${API}/api/slots`)
@@ -933,140 +1170,304 @@ async function deleteAdminBooking(booking) {
     ›
   </button>
 </div>
+	{adminMode && (
+  <aside className="adminSideMenu">
 
+    <h3>Admin meni</h3>
+
+    <button
+      type="button"
+      className={
+        noticeMode
+          ? 'adminMenuButton active'
+          : 'adminMenuButton'
+      }
+      onClick={() => setNoticeMode(prev => !prev)}
+    >
+      {noticeMode
+        ? 'Otkaži unos obaveštenja'
+        : '+ Dodaj obaveštenje'}
+    </button>
+
+    <small className="adminMenuHint">
+      {noticeMode
+        ? 'Klikni na željeni dan ili termin.'
+        : 'Režim: upravljanje terminima'}
+    </small>
+
+  <hr className="adminMenuDivider" />
+
+<h4>Opšte obaveštenje</h4>
+
+<button
+  type="button"
+  className="adminMenuButton"
+  disabled={generalNotice !== null}
+  onClick={() => openGeneralNoticeEditor('add')}
+>
+  + Dodaj obaveštenje
+</button>
+
+<button
+  type="button"
+  className="adminMenuButton"
+  disabled={generalNotice === null}
+  onClick={() => openGeneralNoticeEditor('edit')}
+>
+  Izmeni obaveštenje
+</button>
+
+<button
+  type="button"
+  className="adminMenuButton"
+  disabled={generalNotice === null}
+  onClick={deleteGeneralNotice}
+>
+  Obriši obaveštenje
+</button>
+
+<small className="adminMenuHint">
+  {generalNotice
+    ? 'Obaveštenje je aktivno.'
+    : 'Nema aktivnog obaveštenja.'}
+</small>
+  </aside>
+)}
     <table className="scheduleTable">
                 <thead>
                   <tr>
                     <th>Vreme</th>
-                   {weekDays.map(day => (
-  <th
-  key={day.dateKey}
-  className={day.dateKey === dateKey(new Date()) ? 'todayHeader' : ''}
->
-    <div>{day.label}</div>
-    <small>{shortDate(day.date)}</small>
+ {weekDays.map(day => {
+  const dayNotice = notices.find(
+    notice =>
+      notice.date === day.dateKey &&
+      notice.slotId == null
+  );
 
-    {day.date.getDay() === 5 && (
-      <div className="onlineOnly">Samo online</div>
-    )}
-  </th>
-))}
+  return (
+    <th
+      key={day.dateKey}
+      className={[
+        day.dateKey === dateKey(new Date()) ? 'todayHeader' : '',
+        adminMode && noticeMode ? 'noticeEditable' : ''
+      ].filter(Boolean).join(' ')}
+      onClick={() => {
+        if (adminMode && noticeMode) {
+          editNotice(day.dateKey);
+        }
+      }}
+    >
+      <div>{day.label}</div>
+      <small>{shortDate(day.date)}</small>
+
+      {dayNotice && (
+        <div className="calendarNotice">
+          {dayNotice.message}
+        </div>
+      )}
+    </th>
+  );
+})}
                   </tr>
                 </thead>
 
-                <tbody>
-                  {displayTimes.map(time => (
-                    <tr key={time}>
-                      <td className="timeCell">{displayTimeLabels[time]}</td>
-                     {weekDays.map(day => {
- 			 const slot = schedule[time][day.dateKey];
- 			 const isPast = slot && new Date(slot.startTime) < new Date();
-
-if (slot && isPast && !slot.booked && !slot.blocked) {
-  return <td key={day.dateKey} className="emptyCell">—</td>;
-}
-
-                        if (!slot) return <td key={day.dateKey} className="emptyCell">—</td>;
-                        if (adminMode && slot.status === 'ODRZANO') {
-  return (
-    <td key={day.dateKey}>
-      <button className="slotCell heldCell" disabled>
-        Održano
-        {slot.reservedBy && <small>{slot.reservedBy}</small>}
-      </button>
-    </td>
-  );
-}
-
-if (adminMode && slot.status === 'OTKAZANO') {
-  return (
-    <td key={day.dateKey}>
-      <button className="slotCell cancelledCell" disabled>
-        Otkazano
-        {slot.reservedBy && <small>{slot.reservedBy}</small>}
-      </button>
-    </td>
-  );
-}
-
-                       if (slot.booked) {
-  const isPast = new Date(slot.startTime) < new Date();
-
-  if (
-    adminMode &&
-    isPast &&
-    (!slot.status || slot.status === 'ZAKAZANO')
-  ) {
-    return (
-      <td key={day.dateKey}>
-        <button
-          className="slotCell bookedCell"
-          onClick={() => markHeld(slot)}
-        >
-          Zakazano
-          {slot.reservedBy && <small>{slot.reservedBy}</small>}
-          <small>Klikni za „Održano“</small>
-        </button>
+ <tbody>
+  {displayTimes.map(time => (
+    <tr key={time}>
+      <td className="timeCell">
+        {displayTimeLabels[time]}
       </td>
-    );
-  }
 
-  return (
-    <td key={day.dateKey}>
-      <button className="slotCell bookedCell" disabled>
-        {adminMode ? 'Zakazano' : 'Zauzeto'}
-        {adminMode && slot.reservedBy && (
-          <small>{slot.reservedBy}</small>
-        )}
-      </button>
-    </td>
-  );
-}
-                        if (slot.blocked) {
-  return (
-    <td key={day.dateKey}>
-      <button
-        className="slotCell blockedCell"
-        onClick={() => adminMode && toggleBlock(slot)}
-        disabled={!adminMode}
-      >
-        Nedostupno
-        {adminMode && <small>Klikni da otvoriš</small>}
-      </button>
-    </td>
-  );
-}
+      {weekDays.map(day => {
 
-                        return (
-                          <td key={day.dateKey}>
-                            <button
-onClick={() => {
-  if (adminMode) {
-    toggleBlock(slot);
-  } else {
-    setSelected(slot);
+        const slot = schedule[time][day.dateKey];
 
-    const isFriday =
-      new Date(slot.startTime).getDay() === 5;
+        const isPast =
+          slot && new Date(slot.startTime) < new Date();
 
-    if (isFriday) {
-      setForm(prev => ({
-        ...prev,
-        online: true
-      }));
-    }
-  }
-}}
-                              className={selected?.id === slot.id ? 'slotCell active' : 'slotCell'}
-                            >
-                              Slobodno
-                            </button>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
+        const slotNotice = slot
+          ? notices.find(notice => notice.slotId === slot.id)
+          : null;
+
+        const editingNotice = adminMode && noticeMode;
+
+        function handleSlotClick(action) {
+          if (editingNotice) {
+            editNotice(day.dateKey, slot.id);
+          } else if (action) {
+            action();
+          }
+        }
+
+        function renderNotice() {
+          return slotNotice ? (
+            <div className="calendarNotice">
+              {slotNotice.message}
+            </div>
+          ) : null;
+        }
+
+        if (!slot) {
+          return (
+            <td key={day.dateKey} className="emptyCell">
+              —
+            </td>
+          );
+        }
+
+        if (isPast && !slot.booked && !slot.blocked) {
+          return (
+            <td key={day.dateKey} className="emptyCell">
+              —
+              {renderNotice()}
+            </td>
+          );
+        }
+
+        if (adminMode && slot.status === 'ODRZANO') {
+          return (
+            <td key={day.dateKey}>
+              <button
+                className="slotCell heldCell"
+                disabled={!editingNotice}
+                onClick={() => handleSlotClick()}
+              >
+                Održano
+                {slot.reservedBy && (
+                  <small>{slot.reservedBy}</small>
+                )}
+              </button>
+
+              {renderNotice()}
+            </td>
+          );
+        }
+
+        if (adminMode && slot.status === 'OTKAZANO') {
+          return (
+            <td key={day.dateKey}>
+              <button
+                className="slotCell cancelledCell"
+                disabled={!editingNotice}
+                onClick={() => handleSlotClick()}
+              >
+                Otkazano
+                {slot.reservedBy && (
+                  <small>{slot.reservedBy}</small>
+                )}
+              </button>
+
+              {renderNotice()}
+            </td>
+          );
+        }
+
+        if (slot.booked) {
+
+          if (
+            adminMode &&
+            isPast &&
+            (!slot.status || slot.status === 'ZAKAZANO')
+          ) {
+            return (
+              <td key={day.dateKey}>
+                <button
+                  className="slotCell bookedCell"
+                  onClick={() =>
+                    handleSlotClick(() => markHeld(slot))
+                  }
+                >
+                  Zakazano
+
+                  {slot.reservedBy && (
+                    <small>{slot.reservedBy}</small>
+                  )}
+
+                  <small>
+                    {editingNotice
+                      ? 'Dodaj obaveštenje'
+                      : 'Klikni za „Održano“'}
+                  </small>
+                </button>
+
+                {renderNotice()}
+              </td>
+            );
+          }
+
+          return (
+            <td key={day.dateKey}>
+              <button
+                className="slotCell bookedCell"
+                disabled={!editingNotice}
+                onClick={() => handleSlotClick()}
+              >
+                {adminMode ? 'Zakazano' : 'Zauzeto'}
+
+                {adminMode && slot.reservedBy && (
+                  <small>{slot.reservedBy}</small>
+                )}
+              </button>
+
+              {renderNotice()}
+            </td>
+          );
+        }
+
+        if (slot.blocked) {
+          return (
+            <td key={day.dateKey}>
+              <button
+                className="slotCell blockedCell"
+                onClick={() =>
+                  handleSlotClick(() => toggleBlock(slot))
+                }
+                disabled={!adminMode}
+              >
+                Nedostupno
+
+                {adminMode && (
+                  <small>
+                    {editingNotice
+                      ? 'Dodaj obaveštenje'
+                      : 'Klikni da otvoriš'}
+                  </small>
+                )}
+              </button>
+
+              {renderNotice()}
+            </td>
+          );
+        }
+
+        return (
+          <td key={day.dateKey}>
+            <button
+              onClick={() =>
+                handleSlotClick(() => {
+                  if (adminMode) {
+                    toggleBlock(slot);
+                  } else {
+                    setSelected(slot);
+                  }
+                })
+              }
+              className={
+                selected?.id === slot.id
+                  ? 'slotCell active'
+                  : 'slotCell'
+              }
+            >
+              Slobodno
+            </button>
+
+            {renderNotice()}
+          </td>
+        );
+      })}
+    </tr>
+  ))}
+</tbody>
               </table>
             </div>
 
@@ -1153,21 +1554,12 @@ onClick={() => {
     onChange={e =>
       setForm({ ...form, online: e.target.value === 'online' })
     }
-    disabled={
-      selected &&
-      new Date(selected.startTime).getDay() === 5
-    }
   >
     <option value="online">Online</option>
     <option value="uzivo">Uživo</option>
   </select>
 </label>
 
-{selected && new Date(selected.startTime).getDay() === 5 && (
-  <small className="muted">
-    Petkom su časovi dostupni samo online.
-  </small>
-)}
 
               <label>
                 Šta radimo?
@@ -1732,19 +2124,153 @@ onClick={() => {
     <div className="adminActive">
       <span>Admin režim je uključen</span>
 
-      <button
-        type="button"
-        onClick={() => {
-          setAdminMode(false);
-          setAdminPassword('');
-        }}
-      >
-        Odjavi se
-      </button>
+     <button
+  type="button"
+  onClick={() => {
+    setAdminMode(false);
+    setAdminPassword('');
+    setNoticeMode(false);
+  }}
+>
+  Odjavi se
+</button>
     </div>
   )}
 </div>
 </footer>
+{generalNotice && showGeneralNotice && !generalNoticeEditor && (
+  <div
+    className="generalNoticeOverlay"
+    onClick={() => setShowGeneralNotice(false)}
+  >
+    <div
+      className="generalNoticePopup"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="generalNoticeTitle"
+      onClick={e => e.stopPropagation()}
+    >
+
+      <button
+        type="button"
+        className="generalNoticeClose"
+        aria-label="Zatvori obaveštenje"
+        onClick={() => setShowGeneralNotice(false)}
+      >
+        ×
+      </button>
+
+      <div className="generalNoticeSymbol">
+        ♡
+      </div>
+
+      <h2 id="generalNoticeTitle">
+        {generalNotice.title}
+      </h2>
+
+      <div className="generalNoticeLine" />
+
+      <p className="generalNoticeMessage">
+        {generalNotice.message}
+      </p>
+
+      <button
+        type="button"
+        className="generalNoticeOk"
+        onClick={() => setShowGeneralNotice(false)}
+      >
+        U redu
+      </button>
+
+    </div>
+  </div>
+)}
+{adminMode && generalNoticeEditor && (
+  <div
+    className="generalNoticeEditorOverlay"
+    onClick={() => setGeneralNoticeEditor(null)}
+  >
+    <div
+      className="generalNoticeEditor"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="generalNoticeEditorTitle"
+      onClick={e => e.stopPropagation()}
+    >
+
+      <button
+        type="button"
+        className="generalNoticeClose"
+        aria-label="Zatvori"
+        onClick={() => setGeneralNoticeEditor(null)}
+      >
+        ×
+      </button>
+
+      <h2 id="generalNoticeEditorTitle">
+        {generalNoticeEditor === 'edit'
+          ? 'Izmeni opšte obaveštenje'
+          : 'Dodaj opšte obaveštenje'}
+      </h2>
+
+      <label>
+        Naslov obaveštenja
+
+        <input
+          type="text"
+          maxLength={150}
+          placeholder="Unesite naslov..."
+          value={generalNoticeForm.title}
+          onChange={e =>
+            setGeneralNoticeForm(prev => ({
+              ...prev,
+              title: e.target.value
+            }))
+          }
+        />
+      </label>
+
+      <label>
+        Tekst obaveštenja
+
+        <textarea
+          rows={6}
+          maxLength={3000}
+          placeholder="Unesite tekst obaveštenja..."
+          value={generalNoticeForm.message}
+          onChange={e =>
+            setGeneralNoticeForm(prev => ({
+              ...prev,
+              message: e.target.value
+            }))
+          }
+        />
+      </label>
+
+      <div className="generalNoticeEditorActions">
+
+        <button
+          type="button"
+          className="generalNoticeCancel"
+          onClick={() => setGeneralNoticeEditor(null)}
+        >
+          Otkaži
+        </button>
+
+        <button
+          type="button"
+          className="generalNoticeSave"
+          onClick={saveGeneralNotice}
+        >
+          {generalNoticeEditor === 'edit'
+            ? 'Sačuvaj izmene'
+            : 'Objavi obaveštenje'}
+        </button>
+
+      </div>
+    </div>
+  </div>
+)}
     </>
   );
 }

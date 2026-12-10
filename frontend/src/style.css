@@ -1875,3 +1875,349 @@ footer h3{
   min-width:74px;
   text-align:center;
 }
+/* ADMIN MENI */
+
+.adminSideMenu {
+  position: fixed;
+  top: 35%;
+  right: 20px;
+  width: 210px;
+  padding: 18px;
+  box-sizing: border-box;
+  background: #FCE8ED;
+  border: 1px solid #355C8A;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(53, 92, 138, 0.12);
+  z-index: 100;
+}
+
+.adminSideMenu h3 {
+  margin: 0 0 15px;
+  color: #355C8A;
+  font-size: 18px;
+}
+
+.adminMenuButton {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #355C8A;
+  border-radius: 10px;
+  background: #355C8A;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.adminMenuButton:hover {
+  opacity: 0.85;
+}
+
+.adminMenuButton.active {
+  background: #E5F5FF;
+  color: #355C8A;
+}
+
+.adminMenuHint {
+  display: block;
+  margin-top: 12px;
+  color: #355C8A;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+  .adminSideMenu {
+    position: static;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+}
+/* OBAVEŠTENJA U KALENDARU */
+
+.calendarNotice {
+  display: block;
+  margin-top: 5px;
+  padding: 2px 4px;
+  color: #355C8A;
+  opacity: 0.75;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.noticeEditable {
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.noticeEditable:hover {
+  background: #E5F5FF;
+}
+/* Obaveštenja u zaglavlju dana */
+
+.scheduleTable th .calendarNotice {
+  color: #E5F5FF;
+  opacity: 1;
+  font-size: 11px;
+  font-weight: 400;
+}
+/* OPŠTA OBAVEŠTENJA — ADMIN MENI */
+
+.adminMenuDivider {
+  border: none;
+  border-top: 1px solid rgba(53, 92, 138, 0.25);
+  margin: 18px 0;
+}
+
+.adminSideMenu h4 {
+  color: #355C8A;
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.adminSideMenu .adminMenuButton {
+  margin-bottom: 8px;
+}
+
+.adminMenuButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.adminSideMenu {
+  max-height: 85vh;
+  overflow-y: auto;
+  top: 15%;
+}
+/* PROZOR ZA UREĐIVANJE OPŠTEG OBAVEŠTENJA */
+
+.generalNoticeEditorOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(20, 35, 55, 0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.generalNoticeEditor {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 30px;
+  box-sizing: border-box;
+  background: #FFFCFD;
+  border: 1px solid #355C8A;
+  border-radius: 20px;
+  box-shadow: 0 8px 35px rgba(53, 92, 138, 0.2);
+  color: #355C8A;
+}
+
+.generalNoticeEditor h2 {
+  margin: 0 25px 25px 0;
+  font-size: 22px;
+  color: #355C8A;
+}
+
+.generalNoticeClose {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  background: transparent;
+  border: none;
+  color: #355C8A;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.generalNoticeEditor label {
+  display: block;
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.generalNoticeEditor input,
+.generalNoticeEditor textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #355C8A;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #355C8A;
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.generalNoticeEditor textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.generalNoticeEditorActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.generalNoticeCancel,
+.generalNoticeSave {
+  padding: 12px 18px;
+  border: 1px solid #355C8A;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.generalNoticeCancel {
+  background: #FCE8ED;
+  color: #355C8A;
+}
+
+.generalNoticeSave {
+  background: #355C8A;
+  color: #FFFFFF;
+}
+
+@media (max-width: 600px) {
+  .generalNoticeEditor {
+    padding: 22px;
+  }
+
+  .generalNoticeEditorActions button {
+    flex: 1;
+  }
+}
+/* POP-UP OBAVEŠTENJE ZA POSETIOCE */
+
+.generalNoticeOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(20, 35, 55, 0.35);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 180px 20px 20px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.generalNoticePopup {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 30px 35px;
+  background: #FCE8ED;
+  border: 1px solid #355C8A;
+  border-radius: 24px;
+  box-shadow: 0 12px 45px rgba(53, 92, 138, 0.2);
+  color: #355C8A;
+  text-align: center;
+  animation: generalNoticeAppear 0.35s ease-out;
+}
+
+.generalNoticeSymbol {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 15px;
+  color: #355C8A;
+}
+
+.generalNoticePopup h2 {
+  margin: 0 15px 18px;
+  font-size: 25px;
+  font-weight: 700;
+  color: #355C8A;
+  overflow-wrap: anywhere;
+}
+
+.generalNoticeLine {
+  width: 65px;
+  height: 2px;
+  background: #355C8A;
+  opacity: 0.5;
+  margin: 0 auto 20px;
+}
+
+.generalNoticeMessage {
+  color: #355C8A;
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 0 0 25px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.generalNoticeOk {
+  background: #355C8A;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 35px;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.generalNoticeOk:hover {
+  opacity: 0.85;
+}
+
+@keyframes generalNoticeAppear {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .generalNoticeOverlay {
+   padding: 120px 15px 15px;
+  }
+
+  .generalNoticePopup {
+    padding: 25px 20px;
+    border-radius: 18px;
+    max-height: calc(100dvh - 135px);
+  }
+
+  .generalNoticePopup h2 {
+    font-size: 21px;
+  }
+
+  .generalNoticeMessage {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generalNoticePopup {
+    animation: none;
+  }
+}
